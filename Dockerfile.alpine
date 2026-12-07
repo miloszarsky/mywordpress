@@ -15,6 +15,21 @@ RUN set -eux; \
         open-telemetry/exporter-otlp \
         open-telemetry/opentelemetry-auto-wordpress \
         guzzlehttp/guzzle; \
+    # opentelemetry-auto-wordpress 0.3.0 (and upstream main as of 2026-12) has two
+    # bugs in the wp_initial_constants pre hook (root span): HttpAttributes is used
+    # without an import, and ClientAttributes::SERVER_* is used (no import; the
+    # constants live in ServerAttributes). The hook runs on every request even with
+    # OTEL_PHP_AUTOLOAD_ENABLED=false and logs "pre hook threw exception". Fix both;
+    # each step is a no-op once upstream fixes it.
+    f=vendor/open-telemetry/opentelemetry-auto-wordpress/src/WordpressInstrumentation.php; \
+    if grep -q 'HttpAttributes::' "$f" && ! grep -q '^use OpenTelemetry\\SemConv\\Attributes\\HttpAttributes;' "$f"; then \
+        sed -i '/^use OpenTelemetry\\SemConv\\Attributes\\UrlAttributes;/i use OpenTelemetry\\SemConv\\Attributes\\HttpAttributes;' "$f"; \
+        grep -q '^use OpenTelemetry\\SemConv\\Attributes\\HttpAttributes;' "$f"; \
+    fi; \
+    sed -i -e 's/ClientAttributes::SERVER_ADDRESS/ServerAttributes::SERVER_ADDRESS/g' \
+        -e 's/ClientAttributes::SERVER_PORT/ServerAttributes::SERVER_PORT/g' "$f"; \
+    if grep -q 'ClientAttributes::' "$f"; then echo "unpatched ClientAttributes in $f" >&2; exit 1; fi; \
+    php -l "$f"; \
     composer dump-autoload --optimize --classmap-authoritative
 
 # Alpine variant of ./Dockerfile: same Apache + PHP-FPM 8.5 stack, sharing
