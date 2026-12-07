@@ -1,6 +1,6 @@
 name: Scheduled vulnerability rescan
 
-# Daily: scan the published :latest / :latest-alpine images with Trivy. If
+# Weekly (Saturday 04:23 UTC; server Trivy/WUD checks run on Sunday): scan the published :latest / :latest-alpine images with Trivy. If
 # they carry fixable HIGH/CRITICAL CVEs, verify that a fresh no-cache build of
 # master gets rid of all of them, then cut a patch release (vX.Y.Z+1) and
 # build/push it via docker-build.yml.
@@ -12,7 +12,7 @@ name: Scheduled vulnerability rescan
 
 on:
   schedule:
-    - cron: '23 4 * * *'
+    - cron: '23 4 * * 6'
   workflow_dispatch:
     inputs:
       dry-run:
