@@ -92,12 +92,12 @@ jobs:
           load: true
           push: false
           tags: image-to-scan:latest
-          # Publishing builds always pull the base image and skip the layer
-          # cache, so apt/apk security updates actually land in the image.
+          # Every build (push scans included) pulls the base image and skips
+          # the layer cache, so apt/apk security updates always land and the
+          # scan sees exactly what a release would publish. A cached apt layer
+          # made master-push scans fail on already-fixed CVEs.
           pull: true
-          no-cache: ${{ env.RELEASE_TAG != '' }}
-          cache-from: type=gha,scope=${{ matrix.dockerfile }}
-          cache-to: type=gha,mode=max,scope=${{ matrix.dockerfile }}
+          no-cache: true
 
       # Blocking scan: fail the build on HIGH/CRITICAL CVEs that have a fix
       # available upstream. These are actionable (just rebuild).
